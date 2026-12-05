@@ -6,6 +6,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 Send direct, uncompressed audio from a rooted LG webOS TV through a USB DAC to external 3.5mm AUX speakers, with automatic start and stop when you plug or unplug the DAC.
+It'll also work for other USB Audio devices 
 
 ---
 
