@@ -67,7 +67,7 @@ Using a `2048` buffer size keeps the sound matched with the TV's internal speake
 | **TV Model** | LG 43UR8050PSB (43" 4K UHD Smart TV) | LG OLED42C6PUA (42" OLED C6) |
 | **SoC / OS** | Realtek `k8lpn`, LG `webOS 25` (`webOS 10.3.1-3001`, Rooted) | LX/Alpha `o26` (`lg115x`), LG `webOS 26` (`11.2.0`, Rooted) |
 | **USB DAC** | Audiocular Aura (CS43131 + SGM8262) with a USB-A to USB-C OTG Adapter | Fosi Audio DS2 (Cirrus CS43131) |
-| **Audio / Output** | `hw:0,13` (`MARS CAPTURE_TEST`), `S16_LE` 48kHz → Mitashi TWR-8480 | `hw:0,13` (unnamed mix), `S32_LE` (24 bit padded) 48kHz, `-t raw`, HDMI PS5 audio |
+| **Audio / Output** | `hw:0,13` (`MARS CAPTURE_TEST`), `S16_LE` & `S32_LE` 48kHz, `-t raw` → Mitashi TWR-8480 | `hw:0,13` (unnamed mix), `S32_LE` (24 bit padded) 48kHz, `-t raw`, HDMI PS5 audio |
 
 **Honest transparency note on compatibility:**
 * **Confirmed working:** Realtek `k8lpn` (`webOS 25`) and LX/Alpha `o26` (`lg115x`, `webOS 26`).
