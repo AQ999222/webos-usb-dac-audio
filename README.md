@@ -22,7 +22,7 @@ It'll also work for other USB audio devices.
   * [Step 2: Test Live Sound and Buffer Size](#step-2-test-live-sound-and-buffer-size)
   * [Step 3: Make It Automatic (No Terminal Needed)](#step-3-make-it-automatic-no-terminal-needed)
     * [Option 1: 16 bit WAV (Original Tested Script, Realtek and LX Semicon)](#option-1-16-bit-wav-original-tested-script-realtek-and-lx-semicon)
-    *  [Option 2: 16 bit Raw (Nonstop Playback, Realtek and LX Semicon) (Recommended)](#option-2-16-bit-raw-nonstop-playback-realtek-and-lx-semicon-recommended)
+    * [Option 2: 16 bit Raw (Nonstop Playback, Realtek and LX Semicon) (Recommended)](#option-2-16-bit-raw-nonstop-playback-realtek-and-lx-semicon-recommended)
 * [Does This Affect TV Storage or RAM?](#does-this-affect-tv-storage-or-ram)
 * [Troubleshooting](#troubleshooting)
 * [Uninstall](#uninstall)
@@ -289,8 +289,6 @@ EOF
 chmod +x /var/lib/webosbrew/init.d/99-autodac
 
 /var/lib/webosbrew/init.d/99-autodac
-
-
 ```
 
 * **Optional 24 bit mode (`S32_LE`):** Confirmed working on both Realtek `k8lpn` and LX Semicon `o26`. If it worked in [Step 2](#step-2-test-live-sound-and-buffer-size), simply change `FORMAT="S16_LE"` to `FORMAT="S32_LE"` in Option 2 above.
