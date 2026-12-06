@@ -292,6 +292,7 @@ chmod +x /var/lib/webosbrew/init.d/99-autodac
 ```
 
 * **Optional 24 bit mode (`S32_LE`):** Confirmed working on both Realtek `k8lpn` and LX Semicon `o26`. If it worked in [Step 2](#step-2-test-live-sound-and-buffer-size), simply change `FORMAT="S16_LE"` to `FORMAT="S32_LE"` in Option 2 above.
+
 Audio starts within 3 seconds, then you can close your terminal and Dev Manager. You can plug and unplug your DAC anytime.
 
 [↑ Back to top](#webos-usb-dac-audio)
