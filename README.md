@@ -164,24 +164,44 @@ Pick **one** of the two options below and paste it once into your terminal to st
 *Standard WAV mode. Works on both Realtek and LX Semicon TVs. Hits ALSA's 2 GiB WAV limit after 3 hours 6 minutes, pauses for 3 seconds, and restarts automatically.*
 
 ```bash
-killall auto-dac.sh arecord aplay >/dev/null 2>&1
+killall auto-dac.sh >/dev/null 2>&1
+killall arecord aplay >/dev/null 2>&1
+sleep 1
 mkdir -p /var/lib/webosbrew/init.d
 
 cat << 'EOF' > /home/root/auto-dac.sh
 #!/bin/sh
 trap '' HUP
-DAC_ID="AudiocularAura"
+DAC_ID="auto"
 DAC_DEV="0"
 CAPTURE_DEV="hw:0,13"
 BUFFER_SIZE="2048"
 
 DAC_ID=$(printf '%s' "${DAC_ID}" | tr -d ' \t\r\n')
 
+find_usb_card() {
+  for c in /proc/asound/card*; do
+    [ -f "${c}/usbid" ] || continue
+    num="${c#/proc/asound/card}"
+    [ -c "/dev/snd/pcmC${num}D${DAC_DEV}p" ] || continue
+    printf '%s' "${num}"
+    return 0
+  done
+  return 1
+}
+
 while true; do
-  if [ -n "${DAC_ID}" ] && [ -e "/proc/asound/${DAC_ID}" ]; then
+  TARGET_CARD=""
+  case "${DAC_ID}" in
+    auto|AUTO) TARGET_CARD=$(find_usb_card) ;;
+    "")        TARGET_CARD="" ;;
+    *)         [ -e "/proc/asound/${DAC_ID}" ] && TARGET_CARD="${DAC_ID}" ;;
+  esac
+
+  if [ -n "${TARGET_CARD}" ]; then
     killall arecord aplay >/dev/null 2>&1
     arecord -q -D "${CAPTURE_DEV}" -t wav -f S16_LE -r 48000 -c 2 --buffer-size="${BUFFER_SIZE}" 2>/dev/null | \
-      aplay -q -D "plughw:${DAC_ID},${DAC_DEV}" --buffer-size="${BUFFER_SIZE}" >/dev/null 2>&1
+      aplay -q -D "plughw:${TARGET_CARD},${DAC_DEV}" --buffer-size="${BUFFER_SIZE}" >/dev/null 2>&1
     killall arecord aplay >/dev/null 2>&1
   fi
   sleep 3
@@ -209,13 +229,15 @@ chmod +x /var/lib/webosbrew/init.d/99-autodac
 *Uses `-t raw` explicitly on both sides so it never hits the 2 GiB WAV restart limit and runs nonstop. Works on both Realtek and LX Semicon TVs.*
 
 ```bash
-killall auto-dac.sh arecord aplay >/dev/null 2>&1
+killall auto-dac.sh >/dev/null 2>&1
+killall arecord aplay >/dev/null 2>&1
+sleep 1
 mkdir -p /var/lib/webosbrew/init.d
 
 cat << 'EOF' > /home/root/auto-dac.sh
 #!/bin/sh
 trap '' HUP
-DAC_ID="AudiocularAura"
+DAC_ID="auto"
 DAC_DEV="0"
 CAPTURE_DEV="hw:0,13"
 BUFFER_SIZE="2048"
@@ -223,11 +245,29 @@ FORMAT="S16_LE"
 
 DAC_ID=$(printf '%s' "${DAC_ID}" | tr -d ' \t\r\n')
 
+find_usb_card() {
+  for c in /proc/asound/card*; do
+    [ -f "${c}/usbid" ] || continue
+    num="${c#/proc/asound/card}"
+    [ -c "/dev/snd/pcmC${num}D${DAC_DEV}p" ] || continue
+    printf '%s' "${num}"
+    return 0
+  done
+  return 1
+}
+
 while true; do
-  if [ -n "${DAC_ID}" ] && [ -e "/proc/asound/${DAC_ID}" ]; then
+  TARGET_CARD=""
+  case "${DAC_ID}" in
+    auto|AUTO) TARGET_CARD=$(find_usb_card) ;;
+    "")        TARGET_CARD="" ;;
+    *)         [ -e "/proc/asound/${DAC_ID}" ] && TARGET_CARD="${DAC_ID}" ;;
+  esac
+
+  if [ -n "${TARGET_CARD}" ]; then
     killall arecord aplay >/dev/null 2>&1
     arecord -q -D "${CAPTURE_DEV}" -t raw -f "${FORMAT}" -r 48000 -c 2 --buffer-size="${BUFFER_SIZE}" 2>/dev/null | \
-      aplay -q -D "plughw:${DAC_ID},${DAC_DEV}" -t raw -f "${FORMAT}" -r 48000 -c 2 --buffer-size="${BUFFER_SIZE}" >/dev/null 2>&1
+      aplay -q -D "plughw:${TARGET_CARD},${DAC_DEV}" -t raw -f "${FORMAT}" -r 48000 -c 2 --buffer-size="${BUFFER_SIZE}" >/dev/null 2>&1
     killall arecord aplay >/dev/null 2>&1
   fi
   sleep 3
@@ -249,10 +289,11 @@ EOF
 chmod +x /var/lib/webosbrew/init.d/99-autodac
 
 /var/lib/webosbrew/init.d/99-autodac
+
+
 ```
 
-* **Optional 24 bit mode (`S32_LE`):** If your TV supports 24 bit padded capture and it worked in [Step 2](#step-2-test-live-sound-and-buffer-size), simply change `FORMAT="S16_LE"` to `FORMAT="S32_LE"` in Option 2 above.
-
+* **Optional 24 bit mode (`S32_LE`):** Confirmed working on both Realtek `k8lpn` and LX Semicon `o26`. If it worked in [Step 2](#step-2-test-live-sound-and-buffer-size), simply change `FORMAT="S16_LE"` to `FORMAT="S32_LE"` in Option 2 above.
 Audio starts within 3 seconds, then you can close your terminal and Dev Manager. You can plug and unplug your DAC anytime.
 
 [↑ Back to top](#webos-usb-dac-audio)
