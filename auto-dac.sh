@@ -1,11 +1,15 @@
 #!/bin/sh
 trap '' HUP
+
 DAC_ID="auto"
 DAC_DEV="0"
 CAPTURE_DEV="hw:0,13"
 BUFFER_SIZE="2048"
 FORMAT="S16_LE"
 STREAM_TYPE="raw"
+
+CONF="/var/lib/webosbrew/auto-dac.conf"
+[ -f "${CONF}" ] && [ -r "${CONF}" ] && . "${CONF}"
 
 DAC_ID=$(printf '%s' "${DAC_ID}" | tr -d ' \t\r\n')
 
@@ -14,7 +18,7 @@ find_usb_card() {
     [ -f "${c}/usbid" ] || continue
     num="${c#/proc/asound/card}"
     [ -c "/dev/snd/pcmC${num}D${DAC_DEV}p" ] || continue
-    printf '%s' "${num}"
+    TARGET_CARD="${num}"
     return 0
   done
   return 1
@@ -23,9 +27,9 @@ find_usb_card() {
 while true; do
   TARGET_CARD=""
   case "${DAC_ID}" in
-    auto|AUTO) TARGET_CARD=$(find_usb_card) ;;
-    "")        TARGET_CARD="" ;;
-    *)         [ -e "/proc/asound/${DAC_ID}" ] && TARGET_CARD="${DAC_ID}" ;;
+    auto|AUTO|Auto) find_usb_card ;;
+    "")             ;;
+    *)              [ -e "/proc/asound/${DAC_ID}" ] && TARGET_CARD="${DAC_ID}" ;;
   esac
 
   if [ -n "${TARGET_CARD}" ]; then
