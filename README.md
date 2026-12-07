@@ -176,6 +176,10 @@ DAC_ID="auto"
 DAC_DEV="0"
 CAPTURE_DEV="hw:0,13"
 BUFFER_SIZE="2048"
+FORMAT="S16_LE"
+
+CONF="/var/lib/webosbrew/auto-dac.conf"
+[ -f "${CONF}" ] && [ -r "${CONF}" ] && . "${CONF}"
 
 DAC_ID=$(printf '%s' "${DAC_ID}" | tr -d ' \t\r\n')
 
@@ -184,7 +188,7 @@ find_usb_card() {
     [ -f "${c}/usbid" ] || continue
     num="${c#/proc/asound/card}"
     [ -c "/dev/snd/pcmC${num}D${DAC_DEV}p" ] || continue
-    printf '%s' "${num}"
+    TARGET_CARD="${num}"
     return 0
   done
   return 1
@@ -193,14 +197,14 @@ find_usb_card() {
 while true; do
   TARGET_CARD=""
   case "${DAC_ID}" in
-    auto|AUTO) TARGET_CARD=$(find_usb_card) ;;
-    "")        TARGET_CARD="" ;;
-    *)         [ -e "/proc/asound/${DAC_ID}" ] && TARGET_CARD="${DAC_ID}" ;;
+    auto|AUTO|Auto) find_usb_card ;;
+    "")             ;;
+    *)              [ -e "/proc/asound/${DAC_ID}" ] && TARGET_CARD="${DAC_ID}" ;;
   esac
 
   if [ -n "${TARGET_CARD}" ]; then
     killall arecord aplay >/dev/null 2>&1
-    arecord -q -D "${CAPTURE_DEV}" -t wav -f S16_LE -r 48000 -c 2 --buffer-size="${BUFFER_SIZE}" 2>/dev/null | \
+    arecord -q -D "${CAPTURE_DEV}" -t wav -f "${FORMAT}" -r 48000 -c 2 --buffer-size="${BUFFER_SIZE}" 2>/dev/null | \
       aplay -q -D "plughw:${TARGET_CARD},${DAC_DEV}" --buffer-size="${BUFFER_SIZE}" >/dev/null 2>&1
     killall arecord aplay >/dev/null 2>&1
   fi
@@ -243,6 +247,9 @@ CAPTURE_DEV="hw:0,13"
 BUFFER_SIZE="2048"
 FORMAT="S16_LE"
 
+CONF="/var/lib/webosbrew/auto-dac.conf"
+[ -f "${CONF}" ] && [ -r "${CONF}" ] && . "${CONF}"
+
 DAC_ID=$(printf '%s' "${DAC_ID}" | tr -d ' \t\r\n')
 
 find_usb_card() {
@@ -250,7 +257,7 @@ find_usb_card() {
     [ -f "${c}/usbid" ] || continue
     num="${c#/proc/asound/card}"
     [ -c "/dev/snd/pcmC${num}D${DAC_DEV}p" ] || continue
-    printf '%s' "${num}"
+    TARGET_CARD="${num}"
     return 0
   done
   return 1
@@ -259,9 +266,9 @@ find_usb_card() {
 while true; do
   TARGET_CARD=""
   case "${DAC_ID}" in
-    auto|AUTO) TARGET_CARD=$(find_usb_card) ;;
-    "")        TARGET_CARD="" ;;
-    *)         [ -e "/proc/asound/${DAC_ID}" ] && TARGET_CARD="${DAC_ID}" ;;
+    auto|AUTO|Auto) find_usb_card ;;
+    "")             ;;
+    *)              [ -e "/proc/asound/${DAC_ID}" ] && TARGET_CARD="${DAC_ID}" ;;
   esac
 
   if [ -n "${TARGET_CARD}" ]; then
@@ -288,10 +295,17 @@ exit 0
 EOF
 chmod +x /var/lib/webosbrew/init.d/99-autodac
 
-/var/lib/webosbrew/init.d/99-autodac
+/var/lib/webosbrew/init.d/99-autodac    
 ```
 
-* **Optional 24 bit mode (`S32_LE`):** Confirmed working on both Realtek `k8lpn` and LX Semicon `o26`. If it worked in [Step 2](#step-2-test-live-sound-and-buffer-size), simply change `FORMAT="S16_LE"` to `FORMAT="S32_LE"` in Option 2 above.
+* **Optional 24 bit mode (`S32_LE`):** Completely optional (sounds virtually identical to 16 bit on most speakers), confirmed working on both Realtek `k8lpn` and LX Semicon `o26`. If it worked in [Step 2](#step-2-test-live-sound-and-buffer-size), set `FORMAT="S32_LE"` in `/var/lib/webosbrew/auto-dac.conf` (or directly in Option 2 above).
+* **Optional external config (`/var/lib/webosbrew/auto-dac.conf`):** Put only the settings you want to override in `/var/lib/webosbrew/auto-dac.conf` so script updates never wipe your preferences, then restart with `99-autodac`:
+  ```bash
+  cat << 'EOF' > /var/lib/webosbrew/auto-dac.conf
+  FORMAT="S32_LE"
+  BUFFER_SIZE="2048"
+  EOF
+  /var/lib/webosbrew/init.d/99-autodac
 
 Audio starts within 3 seconds, then you can close your terminal and Dev Manager. You can plug and unplug your DAC anytime.
 
@@ -314,18 +328,18 @@ Audio starts within 3 seconds, then you can close your terminal and Dev Manager.
 
 * **Verify the background script is running:**
   Run `(ps -ef 2>/dev/null || ps) | grep -E "arecord|aplay|auto-dac" | grep -v grep` in SSH. When the DAC is plugged in, you should see 1 `auto-dac.sh`, 1 `arecord`, and 1 `aplay` process.
-* **After editing `/home/root/auto-dac.sh`:**
+* **After editing `/home/root/auto-dac.sh` or `/var/lib/webosbrew/auto-dac.conf`:**
   Always run `/var/lib/webosbrew/init.d/99-autodac` (or reboot the TV) so your edits take effect.
 * **No sound after waking TV from Quick Start+ standby:**
   Unplug the USB DAC for 4 seconds and plug it back in so the loop restarts cleanly. Turning Quick Start+ off in TV Settings prevents standby resume issues (wait 60 seconds after turning the TV on before powering it off again so you do not trigger Homebrew Channel's Failsafe Mode).
 * **Hearing pops, clicks, or seeing `underrun!!!` errors:**
-  Increase `BUFFER_SIZE="2048"` to `BUFFER_SIZE="4096"` in `/home/root/auto-dac.sh` and re-run `/var/lib/webosbrew/init.d/99-autodac`.
+  Increase `BUFFER_SIZE="2048"` to `BUFFER_SIZE="4096"` in `/var/lib/webosbrew/auto-dac.conf` (or `/home/root/auto-dac.sh`) and re-run `/var/lib/webosbrew/init.d/99-autodac`.
 * **Studio USB audio interface flickers or disconnects:**
   LG TV USB 2.0 ports are rated for `5V / 500mA` maximum. If a power hungry studio interface draws more than 500mA, plug in its external power adapter or connect it through a powered USB hub. Or <sub>*(If you're courageous enough, solder USB ports)*</sub>
 * **Want only external speakers with zero TV speaker sound:**
   Lower the TV remote volume to `0` (avoids the on screen mute icon), or switch TV Sound Out to Optical Out Device (with Digital Sound Output set to PCM, not Pass Through). Because `hw:0,13` is tapped before TV volume control, your external speakers will keep playing normally.
 * **USB to Optical combo adapter plays from 3.5mm instead of Optical:**
-  Check `aplay -l`. If the optical output is listed as `device 1` instead of `device 0`, change `DAC_DEV="0"` to `DAC_DEV="1"` in `/home/root/auto-dac.sh` and re-run `/var/lib/webosbrew/init.d/99-autodac`.
+  Check `aplay -l`. If the optical output is listed as `device 1` instead of `device 0`, change `DAC_DEV="0"` to `DAC_DEV="1"` `/var/lib/webosbrew/auto-dac.conf` (or `/home/root/auto-dac.sh`) and re-run `/var/lib/webosbrew/init.d/99-autodac`.
 
 </details>
 
