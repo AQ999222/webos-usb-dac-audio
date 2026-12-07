@@ -336,7 +336,7 @@ Audio starts within 3 seconds, then you can close your terminal and Dev Manager.
 To stop playback and delete the startup script completely, run:
 
 ```bash
-rm -f /var/lib/webosbrew/init.d/99-autodac /home/root/auto-dac.sh && killall auto-dac.sh arecord aplay >/dev/null 2>&1
+rm -f /var/lib/webosbrew/init.d/99-autodac /home/root/auto-dac.sh /var/lib/webosbrew/auto-dac.conf && killall auto-dac.sh arecord aplay >/dev/null 2>&1
 ```
 
 [↑ Back to top](#webos-usb-dac-audio)
