@@ -106,51 +106,32 @@ arecord -l
   *(In my case, the card number is `2` and the Card ID is `AudiocularAura`).*
 * **If your USB DAC does NOT show up at all:** Stop here so you do not waste your time. Your TV model's kernel was compiled without `snd-usb-audio`. Instead, look at [nickvsnetworking/webos-audiostream-remote](https://github.com/nickvsnetworking/webos-audiostream-remote), which streams `hw:0,13` over Wi-Fi to a phone or PC where you can plug in your DAC.
 
-#### 2. Check `arecord -l` for your TV's internal audio capture device (`hw:X,Y`):
-In `arecord -l`, `card X, device Y` becomes `hw:X,Y`:
-```text
-card 0: Mars [Mars], device 12: MARS DSNOOP [MARS DSNOOP]
-card 0: Mars [Mars], device 13: MARS CAPTURE_TEST [MARS CAPTURE_TEST]
-```
-* **Realtek LG TVs:** Use `hw:0,13` (`MARS CAPTURE_TEST`) on newer models, or `hw:0,12` (`MARS DSNOOP`) on some older models if `hw:0,13` is missing.
-* **LG OLED / LX Semicon TVs (like `o26` / `lg115x`):** `MARS CAPTURE_TEST` will not exist by name, and `card 0` may list unnamed capture devices (`hw:0,10` through `hw:0,15`). On `o26`, `hw:0,13` is the final audio mix. To quickly scan which capture devices on your TV carry live audio while a video is playing, run this read only scan loop (auto detects BusyBox `timeout` syntax; adjust the device list to match your `arecord -l`):
-  ```bash
-  T=""
-  timeout 1 true 2>/dev/null && T="timeout 5" || { timeout -t 1 true 2>/dev/null && T="timeout -t 5"; }
-  for d in 0,10 0,11 0,12 0,13 0,14 0,15; do
-    n=$($T arecord -q -D plughw:$d -f S16_LE -r 48000 -c 2 -d 3 -t raw 2>/dev/null | tr -d '\000' | wc -c)
-    echo "hw:$d -> $n non-zero bytes"
-  done
-  ```
-  *(Note: non-zero bytes just means the tap is active; some taps carry raw static, so test any non-zero device in Step 2, trying `hw:0,13` first).*
-* **Other LG TVs:** Do **not** use `FARFIELD` or `Mic` entries, as those are voice microphones. If no capture device produces clean audio, your TV chip does not expose an ALSA capture tap for this method. *(Note: webOS also runs PulseAudio, which can be checked with `pactl list short sources`, though hardware decoded movies and HDMI audio on OLED TVs typically bypass PulseAudio).*
-
----
-
 ### Step 2: Test Live Sound and Buffer Size
-Lower your speaker or DAC volume first, play any video or music on your TV, then run this test command (replace `2,0` with your DAC's card number, and `hw:0,13` if your capture device was different; if an untested TV gives a format or channel error on `hw:`, swap `hw:` to `plughw:` on the `arecord` side):
+Lower your speaker or DAC volume first, play any video or music on your TV, then run this command to auto-detect your plugged-in USB DAC into `$CARD`:
 
 ```bash
-arecord -D hw:0,13 -f S16_LE -r 48000 -c 2 | aplay -D plughw:2,0
+CARD=""; for c in /proc/asound/card*; do [ -f "$c/usbid" ] || continue; n="${c#/proc/asound/card}"; [ -c "/dev/snd/pcmC${n}D0p" ] && { CARD="$n"; break; }; done
+echo "Detected USB DAC card: ${CARD:-NOT FOUND}"
 ```
 
-Once you hear audio from your speakers, test it with `--buffer-size=2048` and your DAC's **Card ID** (`plughw:AudiocularAura,0`) instead of the card number so reboots do not break it if card numbers shift:
+*(If it prints `NOT FOUND`, check [Step 1](#step-1-check-your-tv-first-takes-30-seconds). If you have multiple USB audio devices plugged in, manually set `CARD="YourCardID"` instead; if a USB-to-Optical adapter uses device `1`, swap `,0` to `,1` below.)*
+
+Now test live nonstop **raw mode (`-t raw`)** with `--buffer-size=2048` (replace `hw:0,13` if your capture device in Step 1 was different; if an untested TV gives a format or channel error on `hw:`, swap `hw:` to `plughw:` on the `arecord` side):
 
 ```bash
-arecord -D hw:0,13 -f S16_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D plughw:AudiocularAura,0 --buffer-size=2048
+arecord -D hw:0,13 -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D "plughw:${CARD},0" -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048
 ```
 
-* **Raw mode (`-t raw`):** Adding `-t raw` explicitly on both sides removes ALSA's 2 GiB (~3 hour 6 minute) WAV limit so playback runs nonstop without pausing:
+* **Optional 24 bit test (`S32_LE`):** Completely optional (sounds virtually identical to 16 bit on most speakers), confirmed working on both `k8lpn` and `o26` (where `o26` exposes a 24 bit internal bus padded to 32 bit):
   ```bash
-  arecord -D hw:0,13 -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D plughw:AudiocularAura,0 -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048
+  arecord -D hw:0,13 -t raw -f S32_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D "plughw:${CARD},0" -t raw -f S32_LE -r 48000 -c 2 --buffer-size=2048
   ```
-* **Optional 24 bit suggestion (`S32_LE`):** Although 16 bit and 24 bit sound virtually identical to human ears on most speakers, on some TVs (such as `o26`) `hw:0,13` exposes a 24 bit internal bus padded to 32 bit (`S32_LE`). If your TV's `hw:0,13` supports `S32_LE`, you can test this instead:
+* **Legacy WAV test (optional):** Standard WAV mode hits ALSA's 2 GiB (~3 hour 6 minute) limit unless `-t raw` is used above:
   ```bash
-  arecord -D hw:0,13 -t raw -f S32_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D plughw:AudiocularAura,0 -t raw -f S32_LE -r 48000 -c 2 --buffer-size=2048
+  arecord -D hw:0,13 -f S16_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D "plughw:${CARD},0" --buffer-size=2048
   ```
 * **Why `2048`?** On my TV, smaller buffers (`512` and `1024`) caused `underrun!!!` errors and audio pops. A `2048` buffer (~42.7ms buffer per side) played cleanly with no underruns and stayed matched with the TV's internal speakers. *(If your TV still prints `underrun!!!` lines at `2048`, try `4096`).*
 * Press `Ctrl+C` to stop the manual test.
-
 ---
 
 ### Step 3: Make It Automatic (No Terminal Needed)
