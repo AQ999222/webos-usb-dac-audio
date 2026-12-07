@@ -21,7 +21,7 @@ It'll also work for other USB audio devices.
   * [Step 1: Check Your TV First (Takes 30 Seconds)](#step-1-check-your-tv-first-takes-30-seconds)
   * [Step 2: Test Live Sound and Buffer Size](#step-2-test-live-sound-and-buffer-size)
   * [Step 3: Make It Automatic (No Terminal Needed)](#step-3-make-it-automatic-no-terminal-needed)
-    * [Option 1: 16 bit WAV (Original Tested Script, Realtek and LX Semicon)](#option-1-16-bit-wav-original-tested-script-realtek-and-lx-semicon)
+    * [Option 1: 16 bit WAV (Legacy, Realtek and LX Semicon)](#option-1-16-bit-wav-legacy-realtek-and-lx-semicon)
     * [Option 2: 16 bit Raw (Nonstop Playback, Realtek and LX Semicon) (Recommended)](#option-2-16-bit-raw-nonstop-playback-realtek-and-lx-semicon-recommended)
 * [Does This Affect TV Storage or RAM?](#does-this-affect-tv-storage-or-ram)
 * [Troubleshooting](#troubleshooting)
@@ -34,7 +34,7 @@ It'll also work for other USB audio devices.
 1. Open [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop), select your [rooted TV](https://tv.slada.sk/guides/rooting-guide), and open the **Terminal** tab.
 2. Plug in your USB DAC, turn your speaker volume down low, and run [Step 1](#step-1-check-your-tv-first-takes-30-seconds) to confirm your TV detects your USB DAC.
 3. Verify sound works in [Step 2](#step-2-test-live-sound-and-buffer-size) (`hw:0,13` works on confirmed Realtek and `o26` TVs).
-4. Copy [Option 2](#option-2-16-bit-raw-nonstop-playback-realtek-and-lx-semicon-recommended) (Recommended, nonstop) or [Option 1](#option-1-16-bit-wav-original-tested-script-realtek-and-lx-semicon) in [Step 3](#step-3-make-it-automatic-no-terminal-needed), paste it straight into the Terminal, and press Enter (`DAC_ID="auto"` detects your USB DAC automatically; only edit if you have multiple USB audio devices or your capture device isn't `hw:0,13`).
+4. Copy [Option 2](#option-2-16-bit-raw-nonstop-playback-realtek-and-lx-semicon-recommended) (Recommended, nonstop) or [Option 1](#option-1-16-bit-wav-legacy-realtek-and-lx-semicon) in [Step 3](#step-3-make-it-automatic-no-terminal-needed), paste it straight into the Terminal, and press Enter (`DAC_ID="auto"` detects your USB DAC automatically; only edit if you have multiple USB audio devices or your capture device isn't `hw:0,13`).
 5. Audio starts within 3 seconds, then close the Terminal. Your TV remote controls the TV speakers, and your speaker knob or DAC controls the external speakers.
 
 </details>
@@ -47,7 +47,7 @@ Many newer LG TVs do not have a 3.5mm AUX port anymore, leaving only Optical, HD
 
 However, LG left the `snd-usb-audio` driver compiled inside the TV's Linux kernel on many models.
 
-By reading the TV's internal ALSA audio stream with `arecord` and sending it straight to `aplay` on the USB DAC, you get uncompressed 48kHz 16 bit stereo PCM audio directly from the USB port to your 3.5mm AUX speakers.
+By reading the TV's internal ALSA audio stream with `arecord` and sending it straight to `aplay` on the USB DAC, you get uncompressed 48kHz 16 bit stereo PCM audio directly from the USB port to your 3.5mm AUX speakers. Including DRM streaming apps.
 
 Using a `2048` buffer size keeps the sound matched with the TV's internal speakers so there is no echo on tested setups, and you do not need to change any TV sound settings or mute the TV. Both the TV speakers and your external speakers can play together, each with its own volume control (TV remote for TV speakers, speaker knob or remote for AUX speakers).
 
@@ -160,7 +160,7 @@ Pick **one** of the two options below and paste it once into your terminal to st
 > [!IMPORTANT]
 > `DAC_ID="auto"` automatically detects any plugged-in USB DAC with playback support, so you can paste this directly with zero editing. Only change `"auto"` to your DAC's Card ID from [Step 1](#step-1-check-your-tv-first-takes-30-seconds) if you have multiple USB audio devices plugged in, and change `hw:0,13` if your capture device in `arecord -l` was different.
 
-#### Option 1: 16 bit WAV (Original Tested Script, Realtek and LX Semicon)
+#### Option 1: 16 bit WAV (Legacy, Realtek and LX Semicon)
 *Standard WAV mode. Works on both Realtek and LX Semicon TVs. Hits ALSA's 2 GiB WAV limit after 3 hours 6 minutes, pauses for 3 seconds, and restarts automatically.*
 
 ```bash
