@@ -69,7 +69,7 @@ Using a `2048` buffer size keeps the sound matched with the TV's internal speake
 | **USB DAC** | Audiocular Aura (CS43131 + SGM8262) with a USB-A to USB-C OTG Adapter | Fosi Audio DS2 (Cirrus CS43131) |
 | **Audio / Output** | `hw:0,13` (`MARS CAPTURE_TEST`), `S16_LE` & `S32_LE` 48kHz, `-t raw` → Mitashi TWR-8480 | `hw:0,13` (unnamed mix), `S32_LE` (24 bit padded) 48kHz, `-t raw`, HDMI PS5 audio |
 
-**Honest transparency note on compatibility:**
+**Compatibility notes:**
 * **Confirmed working:** Realtek `k8lpn` (`webOS 25`) and LX/Alpha `o26` (`lg115x`, `webOS 26`).
 * **Expected / may work (not personally tested):** Other rooted Realtek LG TVs (`k6hp`, `k7lp`, `k8lp`, `k8hp`, `k8hpp`, etc., check your TV chip on [throwaway96/webos-kernel-drivers](https://github.com/throwaway96/webos-kernel-drivers)), other LX Semicon / Alpha OLED chips (`O18`, `O20`, `O22`, `O24`, `M16P`, `M23`) if they expose an unnamed capture tap in `arecord -l` like `o26` does, and other standard plug and play USB DACs, USB to Optical converters, or class compliant USB audio interfaces as long as your TV kernel includes `snd-usb-audio`.
 * **Untested (I'm not sure):** MStar (`LM18A`, `LM21A`) and MediaTek (`A5LR`) chips. [Step 1](#step-1-check-your-tv-first-takes-30-seconds) lets you check and scan your TV in 30 seconds so you do not waste your time.
