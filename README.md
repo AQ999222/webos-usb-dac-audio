@@ -107,7 +107,7 @@ arecord -l
 * **If your USB DAC does NOT show up at all:** Stop here so you do not waste your time. Your TV model's kernel was compiled without `snd-usb-audio`. Instead, look at [nickvsnetworking/webos-audiostream-remote](https://github.com/nickvsnetworking/webos-audiostream-remote), which streams `hw:0,13` over Wi-Fi to a phone or PC where you can plug in your DAC.
 
 ### Step 2: Test Live Sound and Buffer Size
-Lower your speaker or DAC volume first, play any video or music on your TV, then run this command to auto-detect your plugged-in USB DAC into `$CARD`:
+Lower your speaker or DAC volume first, play any video or music on your TV, then run this command to auto-detect your plugged in USB DAC into `$CARD`:
 
 ```bash
 CARD=""; for c in /proc/asound/card*; do [ -f "$c/usbid" ] || continue; n="${c#/proc/asound/card}"; [ -c "/dev/snd/pcmC${n}D0p" ] && { CARD="$n"; break; }; done
