@@ -351,9 +351,9 @@ Audio starts within 3 seconds, then you can close your terminal and Dev Manager.
 
 ---
 
-## Uninstall
+## [Uninstall](https://youtu.be/xMHJGd3wwZk)
 
-To stop playback and delete the startup script [completely](https://youtu.be/xMHJGd3wwZk), run:
+To stop playback and delete the startup script completely, run:
 
 ```bash
 rm -f /var/lib/webosbrew/init.d/99-autodac /home/root/auto-dac.sh /var/lib/webosbrew/auto-dac.conf && killall auto-dac.sh arecord aplay >/dev/null 2>&1
