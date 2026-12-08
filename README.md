@@ -47,7 +47,7 @@ Many newer LG TVs do not have a 3.5mm AUX port anymore, leaving only Optical, HD
 
 However, LG left the `snd-usb-audio` driver compiled inside the TV's Linux kernel on many models.
 
-By reading the TV's internal ALSA audio stream with `arecord` and sending it straight to `aplay` on the USB DAC, you get uncompressed 48kHz 16 bit stereo PCM audio directly from the USB port to your 3.5mm AUX speakers. Including DRM streaming apps.
+By reading the TV's internal ALSA audio stream with `arecord` and sending it straight to `aplay` on the USB DAC, you get uncompressed 48kHz 16 bit stereo PCM audio directly from the USB port to your 3.5mm AUX speakers, including DRM streaming apps {tested on Prime Video, Netflix, Hotstar (regional alternative to Disney Plus)} and HDMI inputs (tested on PS5).
 
 Using a `2048` buffer size keeps the sound matched with the TV's internal speakers so there is no echo on tested setups, and you do not need to change any TV sound settings or mute the TV. Both the TV speakers and your external speakers can play together, each with its own volume control (TV remote for TV speakers, speaker knob or remote for AUX speakers).
 
@@ -98,7 +98,7 @@ arecord -l
 ```
 
 #### 1. Check `cat /proc/asound/cards` and `aplay -l` for your USB DAC:
-* **If your USB DAC shows up:** Your TV kernel supports USB audio. From `cat /proc/asound/cards`, note your DAC's card number and the exact **Card ID** inside the `[ ]` brackets (**without trailing spaces**, do **not** copy the name inside `[ ]` from `aplay -l`, where the Card ID is the word *before* `[ ]`):
+* **If your USB DAC shows up:** Your TV kernel supports USB audio. [Step 2](#step-2-test-live-sound-and-buffer-size) and [Step 3](#step-3-make-it-automatic-no-terminal-needed) auto-detect your USB DAC, so you only need the **Card ID** if you have multiple USB audio devices plugged in or check `amixer`. If needed, read the **Card ID** from `cat /proc/asound/cards` inside the `[ ]` brackets (**without trailing spaces**, do **not** copy the name inside `[ ]` from `aplay -l`, where the Card ID is the word *before* `[ ]`):
   ```text
   2 [AudiocularAura ]: USB-Audio - Audiocular-Aura
                        TTGK Technology Audiocular-Aura at usb-18050000.xhci_top-1, high speed
@@ -113,7 +113,8 @@ card 0: Mars [Mars], device 12: MARS DSNOOP [MARS DSNOOP]
 card 0: Mars [Mars], device 13: MARS CAPTURE_TEST [MARS CAPTURE_TEST]
 ```
 * **Realtek LG TVs:** Use `hw:0,13` (`MARS CAPTURE_TEST`) on newer models, or `hw:0,12` (`MARS DSNOOP`) on some older models if `hw:0,13` is missing.
-* **LG OLED / LX Semicon TVs (like `o26` / `lg115x`):** `MARS CAPTURE_TEST` will not exist by name, and `card 0` may list unnamed capture devices (`hw:0,10` through `hw:0,15`). On `o26`, `hw:0,13` is the final audio mix. To quickly scan which capture devices on your TV carry live audio while a video is playing, run this read only scan loop (auto detects BusyBox `timeout` syntax; adjust the device list to match your `arecord -l`):
+
+* **LG OLED / LX Semicon TVs (like `o26` / `lg115x`):** `MARS CAPTURE_TEST` will not exist by name, and `card 0` may list unnamed capture devices (`hw:0,10` through `hw:0,15`). On `o26`, `hw:0,13` is already confirmed as the final audio mix, so try `hw:0,13` in [Step 2](#step-2-test-live-sound-and-buffer-size) first. On other OLED models, if `hw:0,13` is missing or silent, run this read-only scan loop while a video is playing to find active taps (auto-detects BusyBox `timeout` syntax; adjust the `card,device` list to match your `arecord -l`, skipping any `Mic`/`FARFIELD` entries):
   ```bash
   T=""
   timeout 1 true 2>/dev/null && T="timeout 5" || { timeout -t 1 true 2>/dev/null && T="timeout -t 5"; }
@@ -122,7 +123,7 @@ card 0: Mars [Mars], device 13: MARS CAPTURE_TEST [MARS CAPTURE_TEST]
     echo "hw:$d -> $n non-zero bytes"
   done
   ```
-  *(Note: non-zero bytes just means the tap is active; some taps carry raw static, so test any non-zero device in Step 2, trying `hw:0,13` first).*
+  *(Note: non-zero bytes just means the tap is active; some taps carry raw static, so test any non-zero device in [Step 2](#step-2-test-live-sound-and-buffer-size), trying `hw:0,13` first).*
 * **Other LG TVs:** Do **not** use `FARFIELD` or `Mic` entries, as those are voice microphones. If no capture device produces clean audio, your TV chip does not expose an ALSA capture tap for this method. *(Note: webOS also runs PulseAudio, which can be checked with `pactl list short sources`, though hardware decoded movies and HDMI audio on OLED TVs typically bypass PulseAudio).*
 
 ---
