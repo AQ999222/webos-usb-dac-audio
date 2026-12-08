@@ -106,6 +106,26 @@ arecord -l
   *(In my case, the card number is `2` and the Card ID is `AudiocularAura`).*
 * **If your USB DAC does NOT show up at all:** Stop here so you do not waste your time. Your TV model's kernel was compiled without `snd-usb-audio`. Instead, look at [nickvsnetworking/webos-audiostream-remote](https://github.com/nickvsnetworking/webos-audiostream-remote), which streams `hw:0,13` over Wi-Fi to a phone or PC where you can plug in your DAC.
 
+#### 2. Check `arecord -l` for your TV's internal audio capture device (`hw:X,Y`):
+In `arecord -l`, `card X, device Y` becomes `hw:X,Y`:
+```text
+card 0: Mars [Mars], device 12: MARS DSNOOP [MARS DSNOOP]
+card 0: Mars [Mars], device 13: MARS CAPTURE_TEST [MARS CAPTURE_TEST]
+```
+* **Realtek LG TVs:** Use `hw:0,13` (`MARS CAPTURE_TEST`) on newer models, or `hw:0,12` (`MARS DSNOOP`) on some older models if `hw:0,13` is missing.
+* **LG OLED / LX Semicon TVs (like `o26` / `lg115x`):** `MARS CAPTURE_TEST` will not exist by name, and `card 0` may list unnamed capture devices (`hw:0,10` through `hw:0,15`). On `o26`, `hw:0,13` is the final audio mix. To quickly scan which capture devices on your TV carry live audio while a video is playing, run this read only scan loop (auto detects BusyBox `timeout` syntax; adjust the device list to match your `arecord -l`):
+  ```bash
+  T=""
+  timeout 1 true 2>/dev/null && T="timeout 5" || { timeout -t 1 true 2>/dev/null && T="timeout -t 5"; }
+  for d in 0,10 0,11 0,12 0,13 0,14 0,15; do
+    n=$($T arecord -q -D plughw:$d -f S16_LE -r 48000 -c 2 -d 3 -t raw 2>/dev/null | tr -d '\000' | wc -c)
+    echo "hw:$d -> $n non-zero bytes"
+  done
+  ```
+  *(Note: non-zero bytes just means the tap is active; some taps carry raw static, so test any non-zero device in Step 2, trying `hw:0,13` first).*
+* **Other LG TVs:** Do **not** use `FARFIELD` or `Mic` entries, as those are voice microphones. If no capture device produces clean audio, your TV chip does not expose an ALSA capture tap for this method. *(Note: webOS also runs PulseAudio, which can be checked with `pactl list short sources`, though hardware decoded movies and HDMI audio on OLED TVs typically bypass PulseAudio).*
+
+---
 ### Step 2: Test Live Sound and Buffer Size
 Lower your speaker or DAC volume first, play any video or music on your TV, then run this command to auto-detect your plugged in USB DAC into `$CARD`:
 
@@ -132,6 +152,7 @@ arecord -D hw:0,13 -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D 
   ```
 * **Why `2048`?** On my TV, smaller buffers (`512` and `1024`) caused `underrun!!!` errors and audio pops. A `2048` buffer (~42.7ms buffer per side) played cleanly with no underruns and stayed matched with the TV's internal speakers. *(If your TV still prints `underrun!!!` lines at `2048`, try `4096`).*
 * Press `Ctrl+C` to stop the manual test.
+
 ---
 
 ### Step 3: Make It Automatic (No Terminal Needed)
@@ -287,6 +308,8 @@ chmod +x /var/lib/webosbrew/init.d/99-autodac
   BUFFER_SIZE="2048"
   EOF
   /var/lib/webosbrew/init.d/99-autodac
+  ```
+  
 
 Audio starts within 3 seconds, then you can close your terminal and Dev Manager. You can plug and unplug your DAC anytime.
 
@@ -320,7 +343,7 @@ Audio starts within 3 seconds, then you can close your terminal and Dev Manager.
 * **Want only external speakers with zero TV speaker sound:**
   Lower the TV remote volume to `0` (avoids the on screen mute icon), or switch TV Sound Out to Optical Out Device (with Digital Sound Output set to PCM, not Pass Through). Because `hw:0,13` is tapped before TV volume control, your external speakers will keep playing normally.
 * **USB to Optical combo adapter plays from 3.5mm instead of Optical:**
-  Check `aplay -l`. If the optical output is listed as `device 1` instead of `device 0`, change `DAC_DEV="0"` to `DAC_DEV="1"` `/var/lib/webosbrew/auto-dac.conf` (or `/home/root/auto-dac.sh`) and re-run `/var/lib/webosbrew/init.d/99-autodac`.
+  Check `aplay -l`. If the optical output is listed as `device 1` instead of `device 0`, change `DAC_DEV="0"` to `DAC_DEV="1"` in  `/var/lib/webosbrew/auto-dac.conf` (or `/home/root/auto-dac.sh`) and re-run `/var/lib/webosbrew/init.d/99-autodac`.
 
 </details>
 
