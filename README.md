@@ -341,7 +341,7 @@ rm -f /var/lib/webosbrew/init.d/99-autodac /home/root/auto-dac.sh /var/lib/webos
 ## Credits
 
 * **[nickvsnetworking/webos-audiostream-remote](https://github.com/nickvsnetworking/webos-audiostream-remote)** for documenting the `hw:0,13` (`MARS CAPTURE_TEST`) internal ALSA audio capture device on LG webOS TVs.
-* **[`@shanewastaken` (Issue #2)](https://github.com/AQ999222/webos-usb-dac-audio/issues/2)** for testing and confirming LG OLED C6 (`o26` / `lg115x`) support, checking 24 bit (`S32_LE`) capture, and sharing the capture device scan loop.
+* **[`@shanewastaken` (Issue #2)](https://github.com/Quadry92/webos-usb-dac-audio/issues/2)** for testing and confirming LG OLED C6 (`o26` / `lg115x`) support, checking 24 bit (`S32_LE`) capture, and sharing the capture device scan loop.
 * **[webosbrew / OpenLGTV Community](https://github.com/webosbrew/webos-homebrew-channel)** for the Homebrew Channel, `init.d` startup hooks, and [Dev Manager](https://github.com/webosbrew/dev-manager-desktop).
 * **[throwaway96/webos-kernel-drivers](https://github.com/throwaway96/webos-kernel-drivers)** for LG webOS SoC and `init.d` documentation.
 * **[Slada](https://tv.slada.sk/guides/rooting-guide)** for the webOS rooting guide.
