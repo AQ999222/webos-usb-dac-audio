@@ -62,7 +62,7 @@ Using a `2048` buffer size keeps the sound matched with the TV's internal speake
 
 ## What Was Actually Tested (And What Was Not)
 
-| Part | My Tested Setup | Community Tested Setup ([`@shanewastaken` #2](https://github.com/AQ999222/webos-usb-dac-audio/issues/2)) |
+| Part | My Tested Setup | Community Tested Setup ([`@shanewastaken` #2](https://github.com/Quadry92/webos-usb-dac-audio/issues/2)) |
 | :--- | :--- | :--- |
 | **TV Model** | LG 43UR8050PSB (43" 4K UHD Smart TV) | LG OLED42C6PUA (42" OLED C6) |
 | **SoC / OS** | Realtek `k8lpn`, LG `webOS 25` (`webOS 10.3.1-3001`, Rooted) | LX/Alpha `o26` (`lg115x`), LG `webOS 26` (`11.2.0`, Rooted) |
