@@ -127,6 +127,7 @@ card 0: Mars [Mars], device 13: MARS CAPTURE_TEST [MARS CAPTURE_TEST]
 * **Other LG TVs:** Do **not** use `FARFIELD` or `Mic` entries, as those are voice microphones. If no capture device produces clean audio, your TV chip does not expose an ALSA capture tap for this method. *(Note: webOS also runs PulseAudio, which can be checked with `pactl list short sources`, though hardware decoded movies and HDMI audio on OLED TVs typically bypass PulseAudio).*
 
 ---
+
 ### Step 2: Test Live Sound and Buffer Size
 Lower your speaker or DAC volume first, play any video or music on your TV, then run this command to auto-detect your plugged in USB DAC into `$CARD`:
 
@@ -298,7 +299,7 @@ exit 0
 EOF
 chmod +x /var/lib/webosbrew/init.d/99-autodac
 
-/var/lib/webosbrew/init.d/99-autodac    
+/var/lib/webosbrew/init.d/99-autodac  
 ```
 
 * **Optional 24 bit mode (`S32_LE`):** Completely optional (sounds virtually identical to 16 bit on most speakers), confirmed working on both Realtek `k8lpn` and LX Semicon `o26`. If it worked in [Step 2](#step-2-test-live-sound-and-buffer-size), set `FORMAT="S32_LE"` in `/var/lib/webosbrew/auto-dac.conf` (or directly in Option 2 above).
@@ -338,13 +339,13 @@ Audio starts within 3 seconds, then you can close your terminal and Dev Manager.
 * **No sound after waking TV from Quick Start+ standby:**
   Unplug the USB DAC for 4 seconds and plug it back in so the loop restarts cleanly. Turning Quick Start+ off in TV Settings prevents standby resume issues (wait 60 seconds after turning the TV on before powering it off again so you do not trigger Homebrew Channel's Failsafe Mode).
 * **Hearing pops, clicks, or seeing `underrun!!!` errors:**
-  Increase `BUFFER_SIZE="2048"` to `BUFFER_SIZE="4096"` in `/var/lib/webosbrew/auto-dac.conf` (or `/home/root/auto-dac.sh`) and re-run `/var/lib/webosbrew/init.d/99-autodac`.
+  Increase `BUFFER_SIZE="2048"` to `BUFFER_SIZE="4096"` in `/var/lib/webosbrew/auto-dac.conf` (or change it in `/home/root/auto-dac.sh`) and re-run `/var/lib/webosbrew/init.d/99-autodac`.
 * **Studio USB audio interface flickers or disconnects:**
   LG TV USB 2.0 ports are rated for `5V / 500mA` maximum. If a power hungry studio interface draws more than 500mA, plug in its external power adapter or connect it through a powered USB hub. Or <sub>*(If you're courageous enough, solder USB ports)*</sub>
 * **Want only external speakers with zero TV speaker sound:**
   Lower the TV remote volume to `0` (avoids the on screen mute icon), or switch TV Sound Out to Optical Out Device (with Digital Sound Output set to PCM, not Pass Through). Because `hw:0,13` is tapped before TV volume control, your external speakers will keep playing normally.
 * **USB to Optical combo adapter plays from 3.5mm instead of Optical:**
-  Check `aplay -l`. If the optical output is listed as `device 1` instead of `device 0`, change `DAC_DEV="0"` to `DAC_DEV="1"` in  `/var/lib/webosbrew/auto-dac.conf` (or `/home/root/auto-dac.sh`) and re-run `/var/lib/webosbrew/init.d/99-autodac`.
+  Check `aplay -l`. If the optical output is listed as `device 1` instead of `device 0`, change `DAC_DEV="0"` to `DAC_DEV="1"` in `/var/lib/webosbrew/auto-dac.conf` (or change it in `/home/root/auto-dac.sh`) and re-run `/var/lib/webosbrew/init.d/99-autodac`.
 
 </details>
 
