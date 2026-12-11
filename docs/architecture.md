@@ -3,7 +3,7 @@ title: Audio Engineering & FAQ
 layout: default
 nav_order: 2
 permalink: /architecture/
-description: "Engineering notes and verified primary sources behind proper 0 dBFS line-level gain staging (Analog Devices MT-001), broadcast lip-sync math (ITU-R BT.1359-1), zero webOS config edits, 48 kHz rate testing, and troubleshooting."
+description: "Engineering notes and verified primary sources behind fixed 0 dBFS line-level gain staging (Analog Devices MT-001), broadcast lip-sync timing (ITU-R BT.1359), zero webOS config edits, 48 kHz rate testing, and troubleshooting."
 ---
 
 # Audio Engineering, Sync & FAQ
@@ -19,19 +19,19 @@ description: "Engineering notes and verified primary sources behind proper 0 dBF
 
 ## Fixed 0 dBFS Line-Level Output & Gain Staging
 
-People often ask why the TV remote doesn't control the USB DAC's volume here. In proper Hi-Fi and studio monitoring rigs, fixed full-scale digital output is actually the cleaner signal path.
+People often ask why the TV remote doesn't control the USB DAC's volume here. In dedicated Hi-Fi and studio monitoring rigs, keeping the digital feed fixed at full scale is standard gain staging.
 
-Every **6.02 dB** of digital volume attenuation performed in software gives up **1 full bit of dynamic range** before the signal reaches your DAC, following the quantization SNR formula (`SNR = 6.02N + 1.76 dB`) documented in [Analog Devices MT-001](https://www.analog.com/media/en/training-seminars/tutorials/MT-001.pdf). Drop software volume way down at night and you push quiet movie dialogue straight toward the quantization noise floor.
+On a 16-bit PCM path, heavy software volume attenuation cuts into dynamic range by roughly **6.02 dB per bit** before the signal reaches your DAC, following the quantization SNR formula (`SNR = 6.02N + 1.76 dB`) documented in [Analog Devices MT-001](https://www.analog.com/media/en/training-seminars/tutorials/MT-001.pdf). Turn software volume way down at night and quiet dialogue drops closer to the quantization noise floor.
 
-Tapping `hw:0,13` before the TV's volume stage handles proper gain staging by feeding your external DAC or amplifier an unattenuated **fixed 0 dBFS (100%) digital line-level LPCM signal** at 48 kHz, free of lossy Bluetooth compression. Your external amp, active speaker knob, or DAC hardware volume stage controls listening level while preserving maximum signal-to-noise ratio (SNR) and full dynamic range. Routing directly through ALSA [`plughw:`](https://www.alsa-project.org/alsa-doc/alsa-lib/pcm_plugins.html) also gives you explicit 16-bit (`S16_LE`) or **24-bit padded (`S32_LE`)** raw PCM across both UAC1 and UAC2 devices without relying on LG's headset profile layer.
+Tapping `hw:0,13` before the TV's volume stage feeds your external DAC or amplifier an unattenuated **fixed 0 dBFS (100%) digital line-level LPCM signal** at 48 kHz, free of lossy Bluetooth compression. Your external amp, active speaker knob, or DAC hardware volume stage controls listening level cleanly while preserving full dynamic range and SNR. Routing directly through ALSA [`plughw:`](https://www.alsa-project.org/alsa-doc/alsa-lib/pcm_plugins.html) also gives you explicit 16-bit (`S16_LE`) or **24-bit padded (`S32_LE`)** raw PCM across both UAC1 and UAC2 devices without relying on LG's headset profile layer.
 
 ## Lip-Sync Math & Zero-Echo Dual Speakers
 
-On paper, people sometimes assume piping ALSA audio will cause noticeable lip-sync lag or speaker echo. Both broadcast standards and physical TV testing put that to rest.
+On paper, people sometimes assume piping ALSA audio will cause noticeable lip-sync lag or speaker echo. Both broadcast timing standards and physical TV testing put that to rest.
 
-At 48 kHz, `--buffer-size=2048` holds **42.67 ms per side**. Under **[Recommendation ITU-R BT.1359-1](https://www.itu.int/rec/R-REC-BT.1359-1-199811-I/en)** (the International Telecommunication Union standard for broadcast sound and picture timing), human viewers do not detect audio lagging picture until roughly **125 ms** (`-125 ms` detectability, `-185 ms` acceptability). That keeps a `2048` buffer comfortably inside the undetectable window for movies, DRM streaming apps, and PS5 HDMI gameplay.
+At 48 kHz, `--buffer-size=2048` holds **42.67 ms per side**, putting total capture, pipe, and playback buffering at roughly **43 to 85 ms**. Under **[Recommendation ITU-R BT.1359-1](https://www.itu.int/rec/R-REC-BT.1359/en)** (the International Telecommunication Union standard for broadcast sound and picture timing), human viewers do not detect audio lagging picture until roughly **125 ms** (`-125 ms` detectability, `-185 ms` acceptability). That keeps `--buffer-size=2048` comfortably inside the undetectable window for movies, DRM streaming apps, and PS5 HDMI gameplay.
 
-And why is there zero echo when internal TV speakers and external USB speakers play together? Modern 4K LG TVs already delay their own internal speakers (~30 to 50 ms) to line up with 4K video processing. Grabbing pre-DSP audio at `hw:0,13` with a `2048` buffer lands right alongside that built-in speaker delay. On physical hardware testing (including TV speaker volume at 22 with external tower speakers at 7), there is **zero echo**, creating a wider, more immersive soundstage with dialogue anchored to the screen.
+On tested setups (including playing TV speakers louder than the external speakers as well as balanced dual listening), `--buffer-size=2048` stayed synced closely enough with the built-in TV speakers for **zero audible echo**, creating a wider, more immersive soundstage with dialogue anchored to the screen. If any other TV model differs, lowering TV volume to `0` silences the built-in speakers instantly.
 
 ## Why 48 kHz & Why `-t raw`
 
@@ -45,7 +45,7 @@ LG's internal [`com.webos.service.config`](https://www.webosose.org/docs/referen
 
 Staying strictly inside an isolated POSIX user-space script (`/home/root/auto-dac.sh` + `/var/lib/webosbrew/init.d/99-autodac`) skips all of those trade-offs. Zero system files touched. It never mutates `com.webos.service.config`, never patches `audiod`, and never modifies read-only firmware partitions, so firmware updates have zero modified config keys to clash with.
 
-What does that tiny daemon actually cost in runtime resources? Almost nothing. When no USB DAC is plugged in, `arecord` and `aplay` don't run at all. The loop sleeps (`sleep 3`) at **~0.12 MB RAM and 0.0% CPU**. Once a DAC connects, the loop blocks synchronously on the pipe (zero polling wakeups during playback) using **~1.8 MB RAM** out of 1.5 GB+ (~0.1%). Only ~1 KB sits on disk for the two scripts, while live audio moves purely through two 8 KB ALSA ring buffers (16 KB each for `S32_LE`) and an in-RAM kernel pipe with zero ongoing flash writes. OpenLGTV / [`webosbrew`](https://github.com/webosbrew/webos-homebrew-channel) devs on Discord also looked over `auto-dac.sh` and the uninstall script to verify clean `init.d` startup and removal.
+What does that tiny daemon actually cost in runtime resources? Almost nothing. When no USB DAC is plugged in, `arecord` and `aplay` don't run at all. The loop sleeps (`sleep 3`) at **~0.12 MB RAM and 0.0% CPU**. Once a DAC connects, the loop blocks synchronously on the pipe (zero polling wakeups during playback) using **~1.8 MB RAM** out of 1.5 GB+ (~0.1%). Only ~1 KB sits on disk for the two scripts, while live audio moves purely through two 8 KB ALSA ring buffers (16 KB each for `S32_LE`) and an in-RAM kernel pipe with zero ongoing flash writes. `99-autodac` also follows [`webosbrew`](https://github.com/webosbrew/webos-homebrew-channel)'s non-blocking `init.d` guideline by launching `/home/root/auto-dac.sh` in the background and exiting `0` immediately.
 
 ---
 
@@ -61,7 +61,7 @@ After changing any setting, always run `/var/lib/webosbrew/init.d/99-autodac` (o
 Unplug the USB DAC for 4 seconds and plug it back in so the loop restarts cleanly. Turning **Quick Start+** off in TV Settings prevents standby resume glitches (just wait 60 seconds after booting before powering off so Homebrew Channel's Failsafe Mode isn't triggered).
 
 ### Audio pops, USB-to-Optical subdevices, and studio interface power
-If you hear pops or see `underrun!!!`, bump `BUFFER_SIZE="4096"` in `/var/lib/webosbrew/auto-dac.conf` and restart `99-autodac`. If a USB-to-Optical combo adapter lists Optical as `device 1` in `aplay -l`, set `DAC_DEV="1"` in `auto-dac.conf`. And for power-hungry studio interfaces, remember [LG officially rates TV USB 2.0 ports at 5V / 500mA maximum](https://www.lg.com/us/support/help-library/lg-tv-how-to-view-content-on-a-usb-device--20153118824024), so use an external 5V adapter or an AC-powered USB hub.
+If you hear pops or see `underrun!!!`, bump `BUFFER_SIZE="4096"` in `/var/lib/webosbrew/auto-dac.conf` and restart `99-autodac`. If a USB-to-Optical combo adapter lists Optical as `device 1` in `aplay -l`, set `DAC_DEV="1"` in `auto-dac.conf`. And for power-hungry studio interfaces, remember [LG officially rates TV USB 2.0 ports at 5V / 500mA maximum](https://www.lg.com/us/support/help-library/lg-tv-troubleshooting-a-usb-device-not-recognized--20153139045698), so use an external power adapter or an AC-powered USB hub.
 
 ### Headphones on a buttonless USB dongle
 Check `amixer -c <CardID> scontrols` before putting sensitive IEMs on. Keep in mind USB hardware mixer levels reset on unplug or reboot unless you apply `amixer` inside `auto-dac.sh` before `arecord`.
