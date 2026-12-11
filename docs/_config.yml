@@ -4,7 +4,7 @@ description: "Direct 16-bit and 24-bit raw PCM USB audio output for rooted LG we
 url: "https://quadry92.github.io"
 baseurl: "/webos-usb-dac-audio"
 
-remote_theme: just-the-docs/just-the-docs@v0.12.2
+remote_theme: just-the-docs/just-the-docs@v0.12.0
 color_scheme: dark
 search_enabled: true
 enable_copy_code_button: true
