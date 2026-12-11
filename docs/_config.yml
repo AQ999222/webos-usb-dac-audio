@@ -12,9 +12,8 @@ heading_anchors: true
 back_to_top: true
 back_to_top_text: "Back to top"
 
-# Uncomment and paste your Google Search Console HTML-tag code in Step 4:
-# webmaster_verifications:
-#   google: "PASTE_CODE_HERE"
+webmaster_verifications:
+  google: "1d10d7822d9c9537"
 
 aux_links:
   "GitHub Repo":
