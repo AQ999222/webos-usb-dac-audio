@@ -1,0 +1,47 @@
+title: "webos-usb-dac-audio"
+description: "Direct 16-bit and 24-bit raw PCM USB audio output for rooted LG webOS TVs (Realtek & OLED, webOS 25 & 26) to USB DACs, 3.5mm AUX speakers, USB-to-Optical converters, and studio audio interfaces."
+url: "https://quadry92.github.io"
+baseurl: "/webos-usb-dac-audio"
+
+remote_theme: just-the-docs/just-the-docs@v0.12.0
+color_scheme: dark
+search_enabled: true
+enable_copy_code_button: true
+heading_anchors: true
+back_to_top: true
+back_to_top_text: "Back to top"
+
+# Uncomment and paste your Google Search Console HTML-tag code in Step 4:
+# webmaster_verifications:
+#   google: "PASTE_CODE_HERE"
+
+aux_links:
+  "GitHub Repo":
+    - "https://github.com/Quadry92/webos-usb-dac-audio"
+  "Report Tested TV":
+    - "https://github.com/Quadry92/webos-usb-dac-audio/issues"
+aux_links_new_tab: true
+
+gh_edit_link: true
+gh_edit_link_text: "Edit this page on GitHub"
+gh_edit_repository: "https://github.com/Quadry92/webos-usb-dac-audio"
+gh_edit_branch: "main"
+gh_edit_source: docs
+gh_edit_view_mode: "tree"
+
+callouts:
+  warning:
+    title: Warning
+    color: red
+  important:
+    title: Important
+    color: blue
+  note:
+    title: Note
+    color: purple
+
+plugins:
+  - jekyll-remote-theme
+  - jekyll-include-cache
+  - jekyll-seo-tag
+  - jekyll-sitemap
