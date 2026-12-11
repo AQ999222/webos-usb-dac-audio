@@ -3,7 +3,7 @@ title: Home & Setup
 layout: default
 nav_order: 1
 permalink: /
-description: "First published November 17, 2026. Direct kernel-level USB audio output for rooted LG webOS TVs (Realtek & OLED, webOS 25 & 26) to USB DACs, 3.5mm AUX speakers, Optical adapters, and studio interfaces."
+description: "Use any USB DAC, 3.5mm AUX speakers, USB-to-Optical adapter, or studio interface on a rooted LG webOS TV (webOS 25 & 26, Realtek & OLED) via 16-bit and 24-bit raw ALSA PCM."
 ---
 
 # Direct USB Audio on Rooted LG webOS TVs
@@ -29,7 +29,7 @@ So this project stays completely out of LG's Sound Out menu and talks directly t
 
 Because `hw:0,13` taps the TV's final audio mix, sound stays active automatically across every built-in app, DRM streaming service (Prime Video, Netflix, Hotstar), and external HDMI input (verified on PS5) without switching outputs.
 
-Skipping LG's Sound Out UI brings practical advantages day to day. Your TV's built-in sound modes and EQ stay untouched, and the internal speakers remain active alongside your external USB speakers with zero echo on tested setups. Running both together creates a much more immersive soundstage, with the TV anchoring dialogue right at screen height while your external speakers widen stereo separation and add cleaner low-end extension across the room. Only want external sound? Drop TV volume down to `0` on your LG remote (takes two seconds, leaves no mute icon floating on screen).
+Skipping LG's Sound Out UI brings practical advantages day to day. Your TV's built-in sound modes and EQ stay untouched, and the internal speakers remain active alongside your external USB speakers with zero audible echo on tested setups. Running both together creates a much more immersive soundstage, with the TV anchoring dialogue right at screen height while your external speakers widen stereo separation and add cleaner low-end extension across the room. Only want external sound? Drop TV volume down to `0` on your LG remote (takes two seconds, leaves no mute icon floating on screen).
 
 Keeping everything in a plain ~40-line POSIX shell script is intentional too. Anyone who already rooted an LG TV already has Dev Manager or SSH open. You don't need third-party Homebrew app feeds or an extra IPK package just to route audio over USB. You can read every line yourself in 30 seconds, know exactly what runs on your TV, and remove it in one command.
 
@@ -47,7 +47,7 @@ Keeping everything in a plain ~40-line POSIX shell script is intentional too. An
 
 Everything in that table ran live on physical TVs, not guesses from static firmware dumps. Because this runs strictly at the Linux kernel layer (`snd-usb-audio` + ALSA), it doesn't depend on a specific webOS version or UI branch (so it isn't boxed into webOS 22+ sets). All your TV needs is root ([`webosbrew`](https://github.com/webosbrew/webos-homebrew-channel)), `snd-usb-audio` in the kernel, and a working capture tap in `arecord -l`. You can check LG SoC families on [`throwaway96/webos-kernel-drivers`](https://github.com/throwaway96/webos-kernel-drivers).
 
-Going straight through ALSA [`plughw:`](https://www.alsa-project.org/alsa-doc/alsa-lib/pcm_plugins.html) handles format and bit-depth conversion automatically across both **UAC1 and UAC2** hardware. Tested live on Cirrus CS43131 dongle DACs (Audiocular Aura driving Mitashi TWR-8480 tower speakers, and Fosi Audio DS2), and works across **USB-to-Optical converters** (set `DAC_DEV="1"` if Optical shows up as device 1) and **class-compliant studio audio interfaces**. Just watch USB power draw on studio interfaces: [LG officially rates TV USB 2.0 ports at 5V / 500mA max](https://www.lg.com/us/support/help-library/lg-tv-how-to-view-content-on-a-usb-device--20153118824024), so use an external 5V brick or an AC-powered USB hub for higher-draw interfaces.
+Going straight through ALSA [`plughw:`](https://www.alsa-project.org/alsa-doc/alsa-lib/pcm_plugins.html) handles format and bit-depth conversion automatically across both **UAC1 and UAC2** hardware. Tested live on Cirrus CS43131 dongle DACs (Audiocular Aura driving Mitashi TWR-8480 tower speakers, and Fosi Audio DS2), and works across **USB-to-Optical converters** (set `DAC_DEV="1"` if Optical shows up as device 1) and **class-compliant studio audio interfaces**. Just watch USB power draw on studio interfaces: [LG officially rates TV USB 2.0 ports at 5V / 500mA max](https://www.lg.com/us/support/help-library/lg-tv-troubleshooting-a-usb-device-not-recognized--20153139045698), so use an external power adapter or an AC-powered USB hub for higher-draw interfaces.
 
 ---
 
@@ -82,7 +82,7 @@ Auto-detect your plugged-in USB DAC into `$CARD` and test live nonstop 16-bit ra
 ```bash
 CARD=""; for c in /proc/asound/card*; do [ -f "$c/usbid" ] || continue; n="${c#/proc/asound/card}"; [ -c "/dev/snd/pcmC${n}D0p" ] && { CARD="$n"; break; }; done
 echo "Detected USB DAC card: ${CARD:-NOT FOUND}"
-arecord -D hw:0,13 -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D "plughw:${CARD},0" -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048
+[ -n "$CARD" ] && arecord -D hw:0,13 -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048 | aplay -D "plughw:${CARD},0" -t raw -f S16_LE -r 48000 -c 2 --buffer-size=2048
 ```
 
 *(Swap `S16_LE` to `S32_LE` for 24-bit padded capture, or change `hw:` to `plughw:` on `arecord` if an untested TV throws a format error. Press `Ctrl+C` to stop).*
